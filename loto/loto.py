@@ -1,4 +1,5 @@
 import random
+import requests
 
 # =========================
 # CONFIGURAÇÃO DA LOTOFÁCIL
@@ -24,9 +25,29 @@ QTD_PRIMOS = 5
 QTD_MULTIPLOS_3 = 4
 QTD_FIBONACCI = 3
 
-# Último resultado da Lotofácil (EXEMPLO)
-# Troque pelos 15 números do concurso anterior
-ULTIMO_RESULTADO = {2, 3, 5, 8, 10, 12, 13, 14, 16, 17, 18, 20, 21, 24, 25}
+# =========================
+# API - ÚLTIMO RESULTADO
+# =========================
+
+def obter_ultimo_resultado():
+    url = "https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil"
+
+    response = requests.get(url, timeout=20)
+    response.raise_for_status()
+
+    dados = response.json()
+
+    ultimo_resultado = {int(n) for n in dados["listaDezenas"]}
+
+    if len(ultimo_resultado) != 15 or not ultimo_resultado.issubset(TODAS):
+        raise ValueError("Resultado inválido recebido da API.")
+
+    print(f"Concurso: {dados['numero']}")
+    print(f"Data: {dados['dataApuracao']}")
+    print(f"Último resultado: {sorted(ultimo_resultado)}")
+    print("-" * 40)
+
+    return ultimo_resultado
 
 # Quantos jogos deseja gerar
 QUANTIDADE_JOGOS = 20
@@ -130,6 +151,13 @@ def mostrar_resumo(jogo, ultimo_resultado):
 
 
 if __name__ == "__main__":
+
+    try:
+        ULTIMO_RESULTADO = obter_ultimo_resultado()
+    except (requests.RequestException, ValueError, KeyError, TypeError) as erro:
+        print(f"Erro ao consultar a API da CAIXA: {erro}")
+        raise SystemExit(1)
+
     jogos = gerar_varios_jogos(QUANTIDADE_JOGOS, ULTIMO_RESULTADO)
 
     if not jogos:
